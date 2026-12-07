@@ -7,6 +7,9 @@ if [[ $EUID == 0 ]]; then
   exit 1
 fi
 
+# Implement any add-ons prior to building package
+./add-ons
+
 dpkg-deb --build debpack ${package}.deb
 if [[ -e ${package}.deb ]]; then
   mv ${package}.deb /home/admin/repos/apt/nems/

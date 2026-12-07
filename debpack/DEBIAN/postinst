@@ -22,6 +22,9 @@ a2enconf security
 /bin/sed -i~ '/SecServerSignature/d' /etc/apache2/conf-available/security.conf
 echo "SecServerSignature NEMS_Linux/$ver" >> /etc/apache2/conf-available/security.conf
 
+# Used by background image system and others
+phpenmod curl
+
 # Modify php.ini values
   if [[ -e /etc/php/*/apache2/php.ini ]]; then
     # Increase upload size for background images

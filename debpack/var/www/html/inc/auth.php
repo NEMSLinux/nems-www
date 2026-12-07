@@ -162,9 +162,18 @@ function nems_verify_htpasswd(string $user, string $pass): bool {
 }
 
 function nems_require_login(): void {
-    if (empty($_SESSION['user']) || empty($_SESSION['role'])) {
-        $_SESSION['returnAfterLogin'] = $_SERVER['REQUEST_URI'];
-        header('Location: /login/');
+    $is_https = !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off';
+
+    // Enforce both active session AND HTTPS connection for protected routes
+    if (empty($_SESSION['user']) || empty($_SESSION['role']) || !$is_https) {
+        $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
+        $uri  = $_SERVER['REQUEST_URI'] ?? '/';
+
+        // Save requested URI so user returns to their target page post-login
+        $_SESSION['returnAfterLogin'] = $uri;
+
+        // Force HTTPS redirect to login
+        header('Location: https://' . $host . '/login/');
         exit;
     }
 }

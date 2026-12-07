@@ -209,11 +209,13 @@ if (is_array($nemsconf) && isset($_POST) && count($_POST) > 0) { // Overwrite th
 
         $nemsconf['php_agent_key'] = sanitize($_POST['php_agent_key']);
 
+        $nemsconf['subnets'] = sanitize($_POST['subnets']);
+
         $new_kiosk_mode = intval($_POST['kiosk']) ?: 0;
         if ($new_kiosk_mode != intval($nemsconf['kiosk'])) $kiosk_changed = 1; else $kiosk_changed = 0;
         $nemsconf['kiosk'] = $new_kiosk_mode;
         if ($kiosk_changed == 1) {
-          if ($new_kiosk_mode == 0) { // selected TTY
+          if ($new_kiosk_mode == 0 || $new_kiosk_mode == 4) { // selected TTY
             shell_exec('sudo /usr/local/bin/nems-hdmi-output tty');
           } else { // selected one of the Kiosk modes (will be auto-loaded from config by nems-kiosk.sh)
             shell_exec('sudo /usr/local/bin/nems-hdmi-output kiosk');
@@ -305,6 +307,7 @@ $cloudauth = shell_exec('/usr/local/bin/nems-info cloudauth');
 <?php if (ver('nems') >= 1.6 || isset($_GET['beta'])) { ?>
               <li><a href="#hardware" data-toggle="tab">Hardware</a></li>
 <?php } ?>
+              <li><a href="#api" data-toggle="tab">API</a></li>
               <li><a href="#options" data-toggle="tab">Optional Services</a></li>
                                                 </ul>
                                                 <div class="tab-content">
@@ -595,6 +598,31 @@ $cloudauth = shell_exec('/usr/local/bin/nems-info cloudauth');
                                       <i class="icon-append fa fa-lock"></i>
                                       <input type="password" name="osbpass" value="<?= $nemsconf['osbpass'] ?>">
                                       <b class="tooltip tooltip-bottom-right">Your private password which will encrypt/decrypt your backup set</b>
+                                  </label>
+                              </section>
+                          </fieldset>
+                      </div>
+
+</div></div></div></div>
+
+
+                                                        <div class="tab-pane fade in" id="api">
+                                                                <div class="row">
+                                                                        <div class="col-md-12">
+                                                                                <div class="row">
+
+                      <div>
+                         <header>NEMS API <a class="btn-u btn-u-dark-green btn-u-xs" href="https://docs.nemslinux.com/en/latest/advanced/nems-api.html" target="_blank">Documentation</a></header>
+                         <fieldset>
+                              <section>
+                                  <p>The NEMS API is a lightweight, web-based RESTful API interface that outputs JSON data and accepts control commands for your NEMS Linux server.</p>
+                                  <p>The NEMS API should only ever be exposed to local systems. By default, standard local subnets are allowed access, as is the NEMS Server itself. However, should you need to open up the API to a specific public IP or subnet, you may do so here.</p>
+                                  <p>To define a custom subnet, enter it like 90.0.0.0/24 or 90.0.0.5/32 (for example). You can also add multiple allowed subnets by separating them by a comma.</p>
+                                  <label class="label">Custom Subnets</label>
+                                  <label class="input">
+                                      <i class="icon-append fa fa-connectdevelop"></i>
+                                      <input type="text" name="subnets" value="<?= $nemsconf['subnets'] ?>">
+                                      <b class="tooltip tooltip-bottom-right">E.g., 90.0.0.0/24 or 90.0.0.5/32</b>
                                   </label>
                               </section>
                           </fieldset>
@@ -896,11 +924,14 @@ $cloudauth = shell_exec('/usr/local/bin/nems-info cloudauth');
                   <label class="label">Console Mode</label>
                   <label class="select">
                     <select name="kiosk">
-                      <option value="0"<?php if (!isset($nemsconf['kiosk']) || $nemsconf['kiosk'] == 0) echo ' SELECTED'; ?>>Text-Based Lightweight Boot Screen (Default)</option>
-                      <?php if (file_exists('/usr/local/bin/nems-hdmi-output')) { ?>
-                        <option value="1"<?php if ($nemsconf['kiosk'] == 1) echo ' SELECTED'; ?>>NEMS Central Command</option>
-                        <option value="2"<?php if ($nemsconf['kiosk'] == 2) echo ' SELECTED'; ?>>NEMS Tactical Overview</option>
-                        <option value="3"<?php if ($nemsconf['kiosk'] == 3) echo ' SELECTED'; ?>>NEMS TV Dashboard</option>
+                      <option value="0"<?php if (!isset($nemsconf['kiosk']) || $nemsconf['kiosk'] == 0) echo ' SELECTED'; ?>>Text-Based Boot Screen (Default, Lightweight)</option>
+                      <?php
+                      // These options require the nems-kiosk and/or nems-ncc packages
+                      if (file_exists('/usr/local/bin/nems-hdmi-output')) { ?>
+                        <?php if (file_exists('/usr/local/share/nems/ncc/ncc-ascii')) { ?><option value="4"<?php if ($nemsconf['kiosk'] == 4) echo ' SELECTED'; ?>>NEMS Central Command ASCII Display (Lightweight)</option><?php } ?>
+                        <option value="1"<?php if ($nemsconf['kiosk'] == 1) echo ' SELECTED'; ?>>NEMS Central Command Tactical Display (Requires Good Hardware)</option>
+                        <option value="2"<?php if ($nemsconf['kiosk'] == 2) echo ' SELECTED'; ?>>NEMS Tactical Overview (Requires Good Hardware)</option>
+                        <option value="3"<?php if ($nemsconf['kiosk'] == 3) echo ' SELECTED'; ?>>NEMS TV Dashboard (Requires Good Hardware)</option>
                       <?php } ?>
                     </select>
                     <i></i>
@@ -1097,8 +1128,9 @@ $(function() {
                                         echo '<label class="toggle text-right"><input ' . $checked . ' name="rpi-monitor" type="checkbox" class="services reboot"><i></i>RPi-Monitor</label>';
                                   }
 
-                                  if (checkConfEnabled('nagios-api') == true) $checked = 'CHECKED="CHECKED"'; else $checked = '';
-                                  echo '<label class="toggle text-right"><input ' . $checked . ' name="nagios-api" type="checkbox" class="services reboot"><i></i>Nagios API</label>';
+// Replaced with NEMS API in 1.8
+//                                  if (checkConfEnabled('nagios-api') == true) $checked = 'CHECKED="CHECKED"'; else $checked = '';
+//                                  echo '<label class="toggle text-right"><input ' . $checked . ' name="nagios-api" type="checkbox" class="services reboot"><i></i>Nagios API</label>';
 
                                   if (ver('nems') <= 1.4) {
                                     if (checkConfEnabled('webmin') == true) $checked = 'CHECKED="CHECKED"'; else $checked = '';

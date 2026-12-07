@@ -1,5 +1,16 @@
 <?php
   include_once('/var/www/html/inc/auth.php');
+
+  // This ensures the user is on https for any page that includes this header file
+  // Note, the purpose here is to enforce interface https, but not in sub-pages such as nems-api, where either are allowed
+  $is_https = !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off';
+  $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
+  // Enforce HTTPS connection
+  if (!$is_https) {
+      header('Location: https://' . $host . '/login/');
+      exit;
+  }
+
   nems_secure_session_start();
   require_once('bgcolor.php');
 ?><!DOCTYPE html>
@@ -121,9 +132,21 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
 				<div class="menu-container">
 					<ul class="nav navbar-nav">
 
+                                                <?php if (file_exists('/var/www/html/ncc')) { ?>
+						<li class="dropdown">
+							<a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown">
+							  NEMS Central Command
+							</a>
+							<ul class="dropdown-menu">
+                                                          <li><a href="<?= 'http://' . $host; ?>/ncc/" target="_blank">Tactical Display</a></li>
+							  <?php if (nems_has_role('reporter')) echo '<li><a href="/ncc/digest/">Executive Digest</a></li>'; ?>
+							</ul>
+						</li>
+                                                <?php } ?>
+
 						<li <?php if (!nems_has_role('operator')) echo 'style="display:none;" '; ?>class="dropdown">
 							<a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown">
-							  Configuration
+							  Config
 							</a>
 							<ul class="dropdown-menu">
                                                           <?php if (nems_has_role('admin') && ver('nems') >= 1.8) echo '<li><a href="/admin/users.php">User Manager</a></li>'; ?>
@@ -146,7 +169,7 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
 
 						<li class="dropdown">
 							<a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown">
-							  Reporting
+							  Report
 							</a>
 							<ul class="dropdown-menu">
 
@@ -155,7 +178,6 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
 							  <?php if (nems_has_role('operator')) echo '<li><a href="/mobile/" target="_blank">Mobile UI</a></li>'; ?>
 							  <?php if (ver('nems') >= 1.4) echo '<li><a href="/tv/" target="_blank">TV Dashboard</a></li>'; ?>
 							  <?php if (ver('nems') >= 1.6 || file_exists('/var/www/nagiostv')) echo '<li><a href="/nagiostv/" target="_blank">Tactical Overview</a></li>'; ?>
-							  <?php if (ver('nems') >= 1.8 || file_exists('/var/www/html/cc')) echo '<li><a href="/ncc/" target="_blank">NEMS Central Command</a></li>'; ?>
 							  <?php
                                                             $cloudauth = intval(shell_exec('/usr/local/bin/nems-info cloudauthcache'));
                                                             if ($cloudauth == 1) echo '<li><a href="/cloud/" target="_blank">NEMS Cloud Services Dashboard</a></li>';
@@ -175,6 +197,7 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
 							</a>
 
 							<ul class="dropdown-menu">
+ 							  <?php if (nems_has_role('operator')) { echo '<li><a href="/backup/nems-migrator/">NEMS Migrator</a></li>'; } ?>
  							  <?php if (nems_has_role('viewer') && checkConfEnabled('monitorix')) { echo '<li><a href="/monitorix/">Monitorix</a></li>'; } ?>
 							  <?php if (nems_has_role('admin') && ver('platform')->num != 21) echo '<li><a href="/cockpit/" target="_blank">Cockpit</a></li>'; ?>
 							  <?php if (nems_has_role('operator') && ver('nems') >= 1.7) echo '<li><a href="/power/">Power Controller</a></li>'; ?>
@@ -185,11 +208,7 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
 						</li>
                                                 <?php } ?>
 
-						<li <?php if (!nems_has_role('operator')) echo 'style="display:none;" '; ?>class="dropdown">
-							<a href="/backup/nems-migrator/">Migrator</a>
-						</li>
-
-						<li class="dropdown" <?php if ($whitelabel->enabled == 1) echo 'style="display:none;"'; ?>>
+						<li class="dropdown" <?php if (1==1 || $whitelabel->enabled == 1) echo 'style="display:none;"'; ?>>
 							<a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown">
 								Support Us
 							</a>
@@ -201,7 +220,7 @@ The data-spy and data-target are part of the built-in Bootstrap scrollspy functi
             						</ul>
 						</li>
 
-						<li class="dropdown" <?php if ($whitelabel->enabled == 1) echo 'style="display:none;"'; ?>>
+						<li class="dropdown" <?php if (1==1 || $whitelabel->enabled == 1) echo 'style="display:none;"'; ?>>
 							<a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown">
 								Get Help
 							</a>

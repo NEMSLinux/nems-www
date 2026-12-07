@@ -63,9 +63,10 @@
       $bgcolor = $rgb['html'];
       $bgimg = '/userfiles/' . $backgroundImage;
       $output = "<script>jQuery(document).ready(function() {
+        $('" . $backgroundElem . "').css('background-image', 'none');
         $('" . $backgroundElem . "').backstretch([
             '" . $bgimg . "',
-          ], {duration: 10000,transition: 'fade',speed: '1000'});
+          ], {duration: 10000, transition: 'fade', fade: 1200, transitionDuration: 1200});
         });</script>";
       break;
 
@@ -79,7 +80,13 @@
       if ($vDark < 1) $vDark = 1;
       $rgbDark=hsv2rgb($h,$s,$vDark);
       $output = "
-        <style>$backgroundElem { background-image: radial-gradient(#" . $rgb['html'] . ",#" . $rgbDark['html'] . "); }</style>
+        <style>$backgroundElem { background-image: radial-gradient(#" . $rgb['html'] . ",#" . $rgbDark['html'] . ") !important; }</style>
+        <script>
+          if (window.jQuery && jQuery.fn.backstretch) {
+            try { $('" . $backgroundElem . "').backstretch('destroy'); } catch(e){}
+            $('.backstretch').fadeOut(800, function() { $(this).remove(); });
+          }
+        </script>
       ";
       $bgcolor = $rgb['html'];
       break;
@@ -108,13 +115,22 @@
         $bgcolor = $defaultbgcolor;
       }
 
-      list($rgb[0], $rgb[1], $rgb[2]) = sscanf($bgcolor, "%02x%02x%02x");
-      $rgb['html'] = sprintf('%02X%02X%02X', $rgb[0], $rgb[1], $rgb[2]);
-      $vDark = ($v-40);
-      if ($vDark < 1) $vDark = 1;
-      $rgbDark=hsv2rgb($h,$s,$vDark);
+      list($r, $g, $b) = sscanf($bgcolor, "%02x%02x%02x");
+      $hexMain = sprintf('%02X%02X%02X', $r, $g, $b);
+      // Darken RGB by 40% for the radial outer edge without requiring missing HSV vars
+      $rDark = max(0, (int)round($r * 0.6));
+      $gDark = max(0, (int)round($g * 0.6));
+      $bDark = max(0, (int)round($b * 0.6));
+      $hexDark = sprintf('%02X%02X%02X', $rDark, $gDark, $bDark);
+
       $output = "
-        <style>$backgroundElem { background-image: radial-gradient(#" . $rgb['html'] . ",#" . $rgbDark['html'] . "); }</style>
+        <style>$backgroundElem { background-image: radial-gradient(#" . $hexMain . ",#" . $hexDark . ") !important; }</style>
+        <script>
+          if (window.jQuery && jQuery.fn.backstretch) {
+            try { $('" . $backgroundElem . "').backstretch('destroy'); } catch(e){}
+            $('.backstretch').fadeOut(800, function() { $(this).remove(); });
+          }
+        </script>
       ";
       break;
 
@@ -143,21 +159,24 @@
       }
 
       $output = "<script>jQuery(document).ready(function() {
+        $('" . $backgroundElem . "').css('background-image', 'none');
         $('" . $backgroundElem . "').backstretch([
             '" . $img . "',
-          ], {duration: 10000,transition: 'fade',speed: '1000'});
+          ], {duration: 10000, transition: 'fade', fade: 1200, transitionDuration: 1200});
         });</script>";
       break;
 
     case 5:
     default:
       $output = "<script>jQuery(document).ready(function() {
+        $('" . $backgroundElem . "').css('background-image', 'none');
         $('" . $backgroundElem . "').backstretch([
             '" . $defaultimg . "',
-          ], {duration: 10000,transition: 'fade',speed: '1000'});
+          ], {duration: 10000, transition: 'fade', fade: 1200, transitionDuration: 1200});
         });</script>";
 
   }
+
   echo $output;
   if ($backgroundBlur > 1) {
     switch ($backgroundBlur) {
